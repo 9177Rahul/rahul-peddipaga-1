@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Quiz: {{ topic.title }} – OOPsVerse{% endblock %}
+{% block content %}
+<div class="ov-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <span class="badge text-bg-primary mb-1">Topic {{ topic.number }} Assessment</span>
+      <h1 class="h4 fw-bold mb-0">{{ topic.title }}</h1>
+    </div>
+    <div class="btn-group btn-group-sm">
+      <a href="{{ url_for('quizzes.take_topic_quiz', slug=topic.slug) }}" class="btn btn-{{ 'primary' if not difficulty else 'outline-primary' }}">All Levels</a>
+      <a href="{{ url_for('quizzes.take_topic_quiz', slug=topic.slug, difficulty='beginner') }}" class="btn btn-{{ 'primary' if difficulty=='beginner' else 'outline-primary' }}">Beginner</a>
+      <a href="{{ url_for('quizzes.take_topic_quiz', slug=topic.slug, difficulty='intermediate') }}" class="btn btn-{{ 'primary' if difficulty=='intermediate' else 'outline-primary' }}">Intermediate</a>
+      <a href="{{ url_for('quizzes.take_topic_quiz', slug=topic.slug, difficulty='advanced') }}" class="btn btn-{{ 'primary' if difficulty=='advanced' else 'outline-primary' }}">Advanced</a>
+    </div>
+  </div>
+</div>
+
+{% if items %}
+<form method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for item in items %}
+    {% set q = item.question %}
+    <input type="hidden" name="question_ids" value="{{ q.id }}">
+    <div class="ov-card p-4 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="fw-bold">Question {{ loop.index }}</span>
+        <div>
+          <span class="badge text-bg-light border text-capitalize">{{ q.question_type.replace('_', ' ') }}</span>
+          <span class="badge text-bg-{{ 'success' if q.difficulty=='beginner' else ('warning' if q.difficulty=='intermediate' else 'danger') }} text-capitalize">{{ q.difficulty }}</span>
+          <span class="badge text-bg-secondary">{{ q.marks }} mark{{ 's' if q.marks > 1 else '' }}</span>
+        </div>
+      </div>
+      <p class="fw-semibold mb-2">{{ q.prompt }}</p>
+      {% if q.code_snippet %}
+        <pre class="ov-code-block mb-3">{{ q.code_snippet }}</pre>
+      {% endif %}
+
+      {% if item.options %}
+        <div class="d-flex flex-column gap-2">
+          {% for opt in item.options %}
+            <label class="p-2 border rounded-2 d-flex align-items-center gap-2" style="cursor:pointer;">
+              <input type="radio" name="answer_{{ q.id }}" value="{{ opt.id }}" class="form-check-input mt-0">
+              <span>{{ opt.option_text }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      {% else %}
+        <textarea name="answer_{{ q.id }}" rows="2" class="form-control font-monospace" placeholder="Type your output, fix, or concise answer..."></textarea>
+      {% endif %}
+    </div>
+  {% endfor %}
+
+  <div class="d-flex justify-content-between">
+    <a href="{{ url_for('learning.topic_detail', slug=topic.slug) }}" class="btn btn-outline-secondary">Back to Lesson</a>
+    <button type="submit" class="btn btn-success btn-lg fw-semibold">Submit Quiz Answers</button>
+  </div>
+</form>
+{% else %}
+  <div class="ov-card p-4 text-center">
+    <p class="text-muted mb-3">No questions match this filter.</p>
+    <a href="{{ url_for('quizzes.take_topic_quiz', slug=topic.slug) }}" class="btn btn-primary">Show All Questions</a>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ student.registration_number }} – Student Detail | OOPsVerse{% endblock %}
+{% block content %}
+<div class="ov-card p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div>
+    <span class="badge text-bg-primary mb-1">{{ student.registration_number }}</span>
+    <h1 class="h4 fw-bold mb-1">{{ student.full_name }}</h1>
+    <div class="text-muted small">{{ student.department }} &middot; {{ student.academic_year }} &middot; {{ student.semester }} &middot; {{ student.user.email }}</div>
+  </div>
+  <a href="{{ url_for('faculty.dashboard') }}" class="btn btn-outline-secondary btn-sm">&larr; Back to Cohort Dashboard</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="ov-kpi-card"><div class="text-muted small">Topics Completed</div><div class="ov-kpi-value">{{ stats.topics_completed }} / {{ stats.total_topics }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="ov-kpi-card"><div class="text-muted small">Active Study Time</div><div class="ov-kpi-value">{{ stats.formatted_active_time }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="ov-kpi-card"><div class="text-muted small">Quiz Attempts</div><div class="ov-kpi-value">{{ stats.quiz_attempts_count }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="ov-kpi-card"><div class="text-muted small">Average Quiz Score</div><div class="ov-kpi-value">{{ stats.avg_marks }}%</div></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="ov-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Quiz Attempts</h2>
+      {% if stats.quiz_history %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0 small">
+            <thead><tr><th>Quiz</th><th>Correct/Total</th><th>Score</th><th>Date</th><th></th></tr></thead>
+            <tbody>
+              {% for q in stats.quiz_history %}
+                <tr>
+                  <td>{{ q.title }}</td>
+                  <td>{{ q.correct_count }}/{{ q.total_questions }}</td>
+                  <td><span class="badge text-bg-{{ 'success' if q.percentage >= 60 else 'warning' }}">{{ q.percentage }}%</span></td>
+                  <td class="text-muted">{{ q.submitted_at.strftime('%Y-%m-%d') }}</td>
+                  <td><a href="{{ url_for('quizzes.view_attempt', attempt_id=q.id) }}" class="btn btn-outline-primary btn-sm py-0">Inspect</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No quiz attempts submitted yet.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ov-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Recent Activity Log</h2>
+      {% if stats.recent_activity %}
+        <ul class="list-group list-group-flush small">
+          {% for act in stats.recent_activity %}
+            <li class="list-group-item px-0 d-flex justify-content-between">
+              <span><strong>{{ act.activity_type }}</strong> &middot; Topic {{ act.topic.number }}: {{ act.topic.title }}</span>
+              <span class="text-muted">{{ act.created_at.strftime('%b %d, %H:%M') }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-muted small mb-0">No activity recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="ov-card p-4">
+  <h2 class="h6 fw-bold mb-3">Topic-Wise Progress Breakdown</h2>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle small mb-0">
+      <thead><tr><th>#</th><th>Topic</th><th>Status</th><th>Visits</th><th>Active Time</th><th>Best Quiz</th></tr></thead>
+      <tbody>
+        {% for td in stats.topic_details %}
+          <tr>
+            <td>{{ td.number }}</td>
+            <td>{{ td.title }}</td>
+            <td><span class="badge text-bg-{{ 'success' if td.status=='completed' else ('info' if td.status in ['visited','in_progress'] else 'light border text-muted') }}">{{ td.status.replace('_', ' ') }}</span></td>
+            <td>{{ td.visit_count }}</td>
+            <td>{{ td.active_time }}</td>
+            <td>{{ (td.best_score|string + '%') if td.best_score is not none else '—' }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

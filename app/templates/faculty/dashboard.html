@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Faculty Dashboard – OOPsVerse{% endblock %}
+{% block content %}
+<div class="ov-card p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Faculty Analytics Dashboard</h1>
+    <div class="text-muted small">{{ faculty.full_name }} &middot; {{ faculty.designation }} &middot; {{ faculty.department }}</div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('faculty.export_csv', **filters) }}" class="btn btn-outline-success btn-sm"><i class="bi bi-filetype-csv me-1"></i>Export CSV</a>
+    <a href="{{ url_for('faculty.export_xlsx', **filters) }}" class="btn btn-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Export Excel</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-2"><div class="ov-kpi-card"><div class="text-muted small">Authorized Students</div><div class="ov-kpi-value">{{ data.total_students }}</div></div></div>
+  <div class="col-6 col-lg-2"><div class="ov-kpi-card"><div class="text-muted small">Active (14d)</div><div class="ov-kpi-value text-success">{{ data.active_students }}</div></div></div>
+  <div class="col-6 col-lg-2"><div class="ov-kpi-card"><div class="text-muted small">Inactive</div><div class="ov-kpi-value text-secondary">{{ data.inactive_students }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="ov-kpi-card"><div class="text-muted small">Topics Completed</div><div class="ov-kpi-value">{{ data.total_topics_completed }}</div></div></div>
+  <div class="col-12 col-lg-3"><div class="ov-kpi-card"><div class="text-muted small">Average Quiz Marks</div><div class="ov-kpi-value">{{ data.avg_quiz_marks }}%</div></div></div>
+</div>
+
+<!-- Filters -->
+<div class="ov-card p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1">Search Student</label>
+      <input name="search" type="text" class="form-control form-control-sm" value="{{ filters.search }}" placeholder="Reg no, name, or email">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Department</label>
+      <select name="department" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for d in data.filter_options.departments %}
+          <option value="{{ d }}" {% if filters.department == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Year</label>
+      <select name="academic_year" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for y in data.filter_options.years %}
+          <option value="{{ y }}" {% if filters.academic_year == y %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Performance</label>
+      <select name="performance_level" class="form-select form-select-sm">
+        <option value="">All Levels</option>
+        <option value="excellent" {% if filters.performance_level=='excellent' %}selected{% endif %}>Excellent (&ge;80%)</option>
+        <option value="on_track" {% if filters.performance_level=='on_track' %}selected{% endif %}>On Track (50-79%)</option>
+        <option value="needs_support" {% if filters.performance_level=='needs_support' %}selected{% endif %}>Needs Support (&lt;50%)</option>
+        <option value="not_assessed" {% if filters.performance_level=='not_assessed' %}selected{% endif %}>Not Assessed</option>
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Apply Filters</button>
+      <a href="{{ url_for('faculty.dashboard') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="ov-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Daily Active Learners (Last 14 Days)</h2>
+      <canvas id="facultyDailyChart" height="190"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ov-card p-4 h-100">
+      <h2 class="h6 fw-bold mb-3">Strong &amp; Weak Topics (Quiz Average)</h2>
+      <div class="row g-3 small">
+        <div class="col-md-6">
+          <div class="fw-semibold text-success mb-2">Strong Topics</div>
+          {% for ts in data.strong_topics %}
+            <div class="d-flex justify-content-between py-1 border-bottom">
+              <span class="text-truncate me-2">{{ ts.number }}. {{ ts.title }}</span>
+              <span class="badge text-bg-success">{{ ts.avg_score }}%</span>
+            </div>
+          {% else %}
+            <p class="text-muted">No quiz data yet.</p>
+          {% endfor %}
+        </div>
+        <div class="col-md-6">
+          <div class="fw-semibold text-danger mb-2">Topics Needing Support</div>
+          {% for ts in data.weak_topics %}
+            <div class="d-flex justify-content-between py-1 border-bottom">
+              <span class="text-truncate me-2">{{ ts.number }}. {{ ts.title }}</span>
+              <span class="badge text-bg-warning">{{ ts.avg_score }}%</span>
+            </div>
+          {% else %}
+            <p class="text-muted">No quiz data yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Student Table -->
+<div class="ov-card p-4">
+  <h2 class="h5 fw-bold mb-3">Authorized Student Roster &amp; Performance</h2>
+  {% if data.student_rows %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead>
+          <tr>
+            <th>Registration No</th>
+            <th>Student Name</th>
+            <th>Department</th>
+            <th>Academic Year</th>
+            <th>Topics Completed</th>
+            <th>Quiz Attempts</th>
+            <th>Average Marks</th>
+            <th>Last Active</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in data.student_rows %}
+            <tr>
+              <td><a href="{{ url_for('faculty.student_detail', reg_no=s.registration_number) }}" class="fw-bold text-decoration-none">{{ s.registration_number }}</a></td>
+              <td>{{ s.full_name }}</td>
+              <td>{{ s.department }}</td>
+              <td>{{ s.academic_year }} ({{ s.semester }})</td>
+              <td>{{ s.topics_completed }} / {{ s.total_topics }}</td>
+              <td>{{ s.quiz_attempts }}</td>
+              <td>{{ s.avg_marks }}%</td>
+              <td class="text-muted">{{ s.last_active.strftime('%Y-%m-%d %H:%M') if s.last_active else 'Never' }}</td>
+              <td>
+                <span class="badge text-bg-{{ 'success' if s.performance_status=='Excellent' else ('primary' if s.performance_status=='On Track' else ('danger' if s.performance_status=='Needs Support' else 'secondary')) }}">
+                  {{ s.performance_status }}
+                </span>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted mb-0">No authorized students match your current filter criteria.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script>
+(function () {
+  const ctx = document.getElementById('facultyDailyChart');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: {{ data.daily_labels | tojson }},
+      datasets: [{
+        label: 'Active Students',
+        data: {{ data.daily_counts | tojson }},
+        backgroundColor: '#0ea5e9',
+        borderRadius: 5
+      }]
+    },
+    options: { scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }, plugins: { legend: { display: false } } }
+  });
+})();
+</script>
+{% endblock %}

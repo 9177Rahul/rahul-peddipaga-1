@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Security Audit Logs – OOPsVerse Admin{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 fw-bold mb-0">Administrative &amp; Security Audit Logs</h1>
+  <form method="get" class="d-flex gap-2">
+    <input name="action" type="text" class="form-control form-control-sm" value="{{ action_filter }}" placeholder="Filter action (e.g. login, faculty)">
+    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+  </form>
+</div>
+<div class="ov-card p-3">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle small mb-0">
+      <thead><tr><th>Timestamp (UTC)</th><th>Action</th><th>Actor User ID</th><th>Target</th><th>IP</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+          <tr>
+            <td class="text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+            <td><code>{{ log.action }}</code></td>
+            <td>{{ log.actor_user_id or 'anonymous' }}</td>
+            <td>{{ log.target_type or '' }} {{ log.target_id or '' }}</td>
+            <td>{{ log.ip_address }}</td>
+            <td class="text-muted">{{ log.details_json }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-3">No audit records found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

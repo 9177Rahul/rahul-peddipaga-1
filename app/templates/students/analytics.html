@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}My Learning Analytics – OOPsVerse{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">My Learning Analytics</h1>
+    <p class="text-muted mb-0">Personal study engagement, topic progress, and complete quiz records.</p>
+  </div>
+  <a href="{{ url_for('students.dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="ov-kpi-card"><div class="text-muted small">Total Logins</div><div class="ov-kpi-value">{{ current_user.login_count }}</div></div></div>
+  <div class="col-md-3"><div class="ov-kpi-card"><div class="text-muted small">Active Learning Time</div><div class="ov-kpi-value">{{ stats.formatted_active_time }}</div></div></div>
+  <div class="col-md-3"><div class="ov-kpi-card"><div class="text-muted small">Correct Answers</div><div class="ov-kpi-value text-success">{{ stats.total_correct }}</div></div></div>
+  <div class="col-md-3"><div class="ov-kpi-card"><div class="text-muted small">Incorrect Answers</div><div class="ov-kpi-value text-danger">{{ stats.total_incorrect }}</div></div></div>
+</div>
+
+<div class="ov-card p-4 mb-4">
+  <h2 class="h5 fw-bold mb-3">Module Progress Overview</h2>
+  {% for m in stats.module_breakdown %}
+    <div class="mb-3">
+      <div class="d-flex justify-content-between small fw-semibold mb-1">
+        <span>{{ m.title }}</span>
+        <span>{{ m.completed }} / {{ m.total_topics }} completed ({{ m.progress_pct }}%)</span>
+      </div>
+      <div class="progress" style="height: 10px;">
+        <div class="progress-bar" style="width: {{ m.progress_pct }}%;"></div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="ov-card p-4">
+  <h2 class="h5 fw-bold mb-3">Complete Quiz History</h2>
+  {% if stats.quiz_history %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Topic / Quiz</th><th>Correct</th><th>Incorrect</th><th>Marks</th><th>Percentage</th><th>Submitted</th><th></th></tr></thead>
+        <tbody>
+          {% for q in stats.quiz_history %}
+            <tr>
+              <td class="fw-semibold">{{ q.title }}</td>
+              <td class="text-success">{{ q.correct_count }}</td>
+              <td class="text-danger">{{ q.incorrect_count }}</td>
+              <td>{{ q.score_obtained|round(1) }} / {{ q.max_score|round(1) }}</td>
+              <td><span class="badge text-bg-{{ 'success' if q.percentage >= 60 else 'warning' }}">{{ q.percentage }}%</span></td>
+              <td class="small text-muted">{{ q.submitted_at.strftime('%Y-%m-%d %H:%M UTC') }}</td>
+              <td><a href="{{ url_for('quizzes.view_attempt', attempt_id=q.id) }}" class="btn btn-sm btn-outline-primary">Details</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted mb-0">No quiz attempts recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

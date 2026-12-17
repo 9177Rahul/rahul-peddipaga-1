@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}{{ topic.number }}. {{ topic.title }} – OOPsVerse{% endblock %}
+{% block content %}
+<div id="topicActivityTracker" data-heartbeat-url="{{ url_for('learning.topic_heartbeat', slug=topic.slug) }}"></div>
+
+<div class="row g-4">
+  <!-- Collapsible Syllabus Sidebar -->
+  <aside class="col-lg-3">
+    <div class="ov-card p-3 ov-syllabus-sidebar">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span class="fw-bold small text-uppercase text-muted">Course Syllabus</span>
+        <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#sidebarTopics">
+          Menu
+        </button>
+      </div>
+      <div id="sidebarTopics" class="collapse d-lg-block">
+        <div class="accordion accordion-flush" id="sidebarAccordion">
+          {% for mod in modules %}
+            <div class="accordion-item">
+              <h2 class="accordion-header">
+                <button class="accordion-button {% if mod.id != topic.module_id %}collapsed{% endif %} py-2 px-1 small fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#sideMod{{ mod.id }}">
+                  Module {{ mod.number }}
+                </button>
+              </h2>
+              <div id="sideMod{{ mod.id }}" class="accordion-collapse collapse {% if mod.id == topic.module_id %}show{% endif %}">
+                <div class="accordion-body p-1">
+                  {% for t in mod.topics %}
+                    {% set p = progress_map.get(t.id) %}
+                    <a href="{{ url_for('learning.topic_detail', slug=t.slug) }}"
+                       class="ov-topic-link {% if t.id == topic.id %}active{% endif %}">
+                      <span class="text-truncate">{{ t.number }}. {{ t.title }}</span>
+                      {% if p and p.status == 'completed' %}
+                        <i class="bi bi-check-circle-fill {% if t.id == topic.id %}text-white{% else %}text-success{% endif %} ms-1"></i>
+                      {% endif %}
+                    </a>
+                  {% endfor %}
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Dedicated Lesson Content -->
+  <div class="col-lg-9">
+    <div class="ov-card p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+        <div>
+          <span class="badge text-bg-primary mb-2">{{ topic.module.title }}</span>
+          <span class="badge text-bg-light border mb-2">{{ topic.unit.title }}</span>
+          <h1 class="h3 fw-bold mb-1">{{ topic.number }}. {{ topic.title }}</h1>
+        </div>
+        {% if current_user.role == 'student' %}
+          <div>
+            {% if topic_prog and topic_prog.status == 'completed' %}
+              <span class="badge text-bg-success px-3 py-2"><i class="bi bi-check-circle me-1"></i>Completed</span>
+            {% else %}
+              <form method="post" action="{{ url_for('learning.mark_completed', slug=topic.slug) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-success btn-sm fw-semibold">
+                  <i class="bi bi-check2-circle me-1"></i>Mark as Completed
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+      <div class="text-muted small">Estimated reading &amp; coding time: {{ topic.estimated_minutes }} minutes</div>
+    </div>
+
+    <!-- A. Real-world story -->
+    <section class="ov-card p-4 mb-4 border-start border-4 border-primary">
+      <h2 class="h5 fw-bold mb-2"><span class="ov-section-badge">A</span>Real-World Story</h2>
+      <p class="mb-0">{{ topic.story_text }}</p>
+    </section>
+
+    <!-- B. Introduction -->
+    <section class="ov-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-2"><span class="ov-section-badge">B</span>Introduction</h2>
+      <p class="mb-0">{{ topic.intro_text }}</p>
+    </section>
+
+    <!-- C. Detailed explanation -->
+    <section class="ov-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3"><span class="ov-section-badge">C</span>Detailed Explanation</h2>
+      {% set exp = topic.explanation_json %}
+      <div class="row g-3">
+        <div class="col-md-6"><strong>Definition:</strong><p class="small text-muted mb-2">{{ exp.definition }}</p></div>
+        <div class="col-md-6"><strong>Purpose:</strong><p class="small text-muted mb-2">{{ exp.purpose }}</p></div>
+        <div class="col-md-6"><strong>Why It Is Needed:</strong><p class="small text-muted mb-2">{{ exp.why_needed }}</p></div>
+        <div class="col-md-6"><strong>How It Works:</strong><p class="small text-muted mb-2">{{ exp.how_it_works }}</p></div>
+      </div>
+      <div class="mt-2">
+        <strong>Syntax Pattern:</strong>
+        <pre class="ov-code-block mt-1 mb-3">{{ exp.syntax }}</pre>
+      </div>
+      <div class="row g-3 small">
+        <div class="col-md-6">
+          <strong>Important Components:</strong>
+          <ul class="mb-2">{% for item in exp.components %}<li>{{ item }}</li>{% endfor %}</ul>
+          <strong>Key Rules:</strong>
+          <ul class="mb-0">{% for item in exp.rules %}<li>{{ item }}</li>{% endfor %}</ul>
+        </div>
+        <div class="col-md-6">
+          <strong>Advantages:</strong>
+          <ul class="mb-2">{% for item in exp.advantages %}<li>{{ item }}</li>{% endfor %}</ul>
+          <strong>Limitations &amp; Applications:</strong>
+          <ul class="mb-0">
+            {% for item in exp.limitations %}<li><em>Limit:</em> {{ item }}</li>{% endfor %}
+            {% for item in exp.applications %}<li><em>Use:</em> {{ item }}</li>{% endfor %}
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- D. Graphical representation -->
+    <section class="ov-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3"><span class="ov-section-badge">D</span>Graphical Representation</h2>
+      <div class="p-2 border rounded-3 bg-white">
+        {{ topic.diagram_svg | safe }}
+      </div>
+      <p class="text-muted small text-center mt-2 mb-0">{{ topic.diagram_caption }}</p>
+    </section>
+
+    <!-- E. Java practical example -->
+    <section class="ov-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3"><span class="ov-section-badge">E</span>Java Practical Example</h2>
+      <pre class="ov-code-block mb-3">{{ topic.example_code }}</pre>
+      <h3 class="h6 fw-bold">Statement-by-Statement Breakdown</h3>
+      <ul class="small mb-3">
+        {% for step in topic.example_explanation_json %}
+          <li><code>{{ step.line }}</code> &mdash; {{ step.explanation }}</li>
+        {% endfor %}
+      </ul>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 bg-light border h-100">
+            <strong class="small d-block mb-1">Expected Output</strong>
+            <pre class="m-0 small text-dark">{{ topic.example_output }}</pre>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 bg-light border h-100">
+            <strong class="small d-block mb-1">Real-World Application</strong>
+            <p class="m-0 small text-muted">{{ topic.real_world_app }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- F. Practice section -->
+    <section class="ov-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3"><span class="ov-section-badge">F</span>Practice Challenges</h2>
+      <div class="row g-3 small">
+        <div class="col-md-4"><div class="p-3 border rounded-3 h-100"><span class="badge text-bg-success mb-2">Beginner</span><p class="mb-0">{{ topic.practice_json.beginner }}</p></div></div>
+        <div class="col-md-4"><div class="p-3 border rounded-3 h-100"><span class="badge text-bg-warning mb-2">Intermediate</span><p class="mb-0">{{ topic.practice_json.intermediate }}</p></div></div>
+        <div class="col-md-4"><div class="p-3 border rounded-3 h-100"><span class="badge text-bg-danger mb-2">Advanced</span><p class="mb-0">{{ topic.practice_json.advanced }}</p></div></div>
+      </div>
+    </section>
+
+    <!-- G. Integrated Java compiler -->
+    <section class="ov-card p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 fw-bold mb-0"><span class="ov-section-badge">G</span>Integrated Java Compiler</h2>
+        <span id="compilerStatusBadge" class="badge text-bg-secondary">Ready</span>
+      </div>
+      <textarea id="javaCodeEditor"
+                class="form-control ov-editor-textarea mb-3"
+                data-topic-slug="{{ topic.slug }}"
+                data-topic-id="{{ topic.id }}"
+                data-starter-code="{{ topic.starter_code | e }}"
+                spellcheck="false">{{ topic.starter_code }}</textarea>
+      <div class="row g-2 align-items-center mb-3">
+        <div class="col-md-6">
+          <input id="javaStdinInput" type="text" class="form-control form-control-sm" placeholder="Optional stdin input...">
+        </div>
+        <div class="col-md-6 d-flex flex-wrap justify-content-md-end gap-2">
+          <button id="copyJavaBtn" type="button" class="btn btn-outline-secondary btn-sm">Copy Code</button>
+          <button id="resetJavaBtn" type="button" class="btn btn-outline-warning btn-sm">Reset Editor</button>
+          <button id="runJavaBtn" type="button" class="btn btn-primary btn-sm fw-semibold">Run Java Code</button>
+        </div>
+      </div>
+      <div class="small fw-semibold text-muted mb-1">Program Output / Compiler Diagnostics</div>
+      <div id="compilerOutputBox" class="ov-console-output">Click "Run Java Code" to compile and execute your code remotely.</div>
+    </section>
+
+    <!-- H. Topic navigation -->
+    <section class="ov-card p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        {% if prev_topic %}
+          <a href="{{ url_for('learning.topic_detail', slug=prev_topic.slug) }}" class="btn btn-outline-secondary btn-sm">
+            &larr; Prev: {{ prev_topic.number }}. {{ prev_topic.title|truncate(26) }}
+          </a>
+        {% endif %}
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('learning.syllabus') }}" class="btn btn-light border btn-sm">Back to Syllabus</a>
+        {% if current_user.role == 'student' %}
+          <a href="{{ url_for('quizzes.take_topic_quiz', slug=topic.slug) }}" class="btn btn-outline-success btn-sm">Take Topic Quiz</a>
+          <form method="post" action="{{ url_for('learning.mark_completed', slug=topic.slug) }}" class="m-0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-success btn-sm">Mark as Completed</button>
+          </form>
+        {% endif %}
+      </div>
+      <div>
+        {% if next_topic %}
+          <a href="{{ url_for('learning.topic_detail', slug=next_topic.slug) }}" class="btn btn-primary btn-sm">
+            Next: {{ next_topic.number }}. {{ next_topic.title|truncate(26) }} &rarr;
+          </a>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

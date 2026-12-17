@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Quiz Hub – OOPsVerse{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="ov-card p-4">
+      <h1 class="h4 fw-bold mb-1">Java OOP Topic Quizzes</h1>
+      <p class="text-muted small mb-3">Randomized questions across MCQ, True/False, Output Prediction, Code Correction, Concept, and Practical Coding.</p>
+      <div class="accordion" id="quizModules">
+        {% for mod in modules %}
+          <div class="accordion-item">
+            <h2 class="accordion-header">
+              <button class="accordion-button {% if not loop.first %}collapsed{% endif %} fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#qMod{{ mod.id }}">
+                {{ mod.title }}
+              </button>
+            </h2>
+            <div id="qMod{{ mod.id }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}">
+              <div class="accordion-body p-2">
+                {% for t in mod.topics %}
+                  <div class="d-flex justify-content-between align-items-center py-2 px-2 border-bottom small">
+                    <span><strong>{{ t.number }}.</strong> {{ t.title }}</span>
+                    <a href="{{ url_for('quizzes.take_topic_quiz', slug=t.slug) }}" class="btn btn-sm btn-outline-primary">Start Quiz</a>
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="ov-card p-4">
+      <h2 class="h5 fw-bold mb-3">My Attempt History</h2>
+      {% if attempts %}
+        <div class="list-group list-group-flush">
+          {% for a in attempts %}
+            <a href="{{ url_for('quizzes.view_attempt', attempt_id=a.id) }}" class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-semibold small">{{ a.title }}</div>
+                <div class="text-muted" style="font-size:0.78rem;">{{ a.submitted_at.strftime('%Y-%m-%d %H:%M UTC') }}</div>
+              </div>
+              <span class="badge text-bg-{{ 'success' if a.percentage >= 60 else 'warning' }}">{{ a.percentage }}%</span>
+            </a>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No quiz attempts yet. Choose any topic on the left to test your knowledge!</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

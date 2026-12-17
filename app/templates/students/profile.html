@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Profile &amp; Personal Background – OOPsVerse{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="ov-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Edit Student Profile</h2>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="update_profile">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Registration Number (Locked)</label>
+          <input type="text" class="form-control bg-light" value="{{ student.registration_number }}" readonly>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Full Name</label>
+          <input name="full_name" type="text" class="form-control" value="{{ student.full_name }}" required>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Department</label>
+            <input name="department" type="text" class="form-control" value="{{ student.department }}" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Academic Year</label>
+            <input name="academic_year" type="text" class="form-control" value="{{ student.academic_year }}" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold">Semester</label>
+            <input name="semester" type="text" class="form-control" value="{{ student.semester }}" required>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Learning Bio</label>
+          <textarea name="bio" rows="2" class="form-control" maxlength="500">{{ student.bio or '' }}</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+      </form>
+    </div>
+
+    <div class="ov-card p-4">
+      <h2 class="h5 fw-bold mb-3">Change Password</h2>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="change_password">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Current Password</label>
+          <input name="current_password" type="password" class="form-control" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">New Password</label>
+          <input name="new_password" type="password" class="form-control" required minlength="8">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Confirm New Password</label>
+          <input name="confirm_password" type="password" class="form-control" required minlength="8">
+        </div>
+        <button type="submit" class="btn btn-outline-dark">Update Password</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ov-card p-4 mb-4">
+      <h2 class="h5 fw-bold mb-3">Profile Picture</h2>
+      <div class="d-flex align-items-center gap-3 mb-3">
+        {% if current_user.profile_image %}
+          <img id="avatarPreviewImg" src="{{ url_for('storage.get_avatar', user_id=current_user.id) }}" alt="Current avatar" class="ov-avatar-lg">
+        {% else %}
+          <img id="avatarPreviewImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84'%3E%3Crect width='84' height='84' rx='42' fill='%232563eb'/%3E%3Ctext x='50%25' y='56%25' font-size='32' text-anchor='middle' fill='white' font-family='Arial'%3E{{ student.full_name[:1]|upper }}%3C/text%3E%3C/svg%3E" alt="Default avatar" class="ov-avatar-lg">
+        {% endif %}
+        <div class="small text-muted">Allowed: PNG, JPEG, WEBP (max {{ config.MAX_UPLOAD_MB }} MB). Stored privately for your account.</div>
+      </div>
+      <form method="post" action="{{ url_for('students.upload_avatar') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="input-group">
+          <input type="file" name="avatar" accept="image/png,image/jpeg,image/webp" class="form-control" data-preview-target="avatarPreviewImg" required>
+          <button type="submit" class="btn btn-primary">Upload Avatar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="ov-card p-4">
+      <h2 class="h5 fw-bold mb-1">Personal Dashboard Background</h2>
+      <p class="text-muted small mb-3">Applies strictly to <strong>your</strong> student session—other students, faculty, and admins never see it.</p>
+      <div id="bgPreviewBox" class="ov-bg-preview mb-3"
+           {% if student.background and student.background.is_active %}
+             style="background-image: url('{{ url_for('storage.get_student_background', student_id=student.id) }}');"
+           {% endif %}>
+        {% if not (student.background and student.background.is_active) %}
+          Select an image below to preview your personal background
+        {% endif %}
+      </div>
+      <form method="post" action="{{ url_for('students.upload_background') }}" enctype="multipart/form-data" class="mb-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="input-group">
+          <input type="file" name="background" accept="image/png,image/jpeg,image/webp" class="form-control" data-preview-target="bgPreviewBox" required>
+          <button type="submit" class="btn btn-success">Save &amp; Apply</button>
+        </div>
+      </form>
+      {% if student.background %}
+        <div class="d-flex gap-2">
+          <form method="post" action="{{ url_for('students.manage_background') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="toggle">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">
+              {{ 'Disable Temporarily' if student.background.is_active else 'Re-Enable Background' }}
+            </button>
+          </form>
+          <form method="post" action="{{ url_for('students.manage_background') }}" onsubmit="return confirm('Remove your saved background image?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="remove">
+            <button type="submit" class="btn btn-outline-danger btn-sm">Remove Background</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

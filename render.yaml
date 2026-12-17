@@ -1,0 +1,51 @@
+services:
+  - type: web
+    name: oopsverse
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && flask db upgrade && flask seed-curriculum
+    startCommand: gunicorn run:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: FLASK_ENV
+        value: production
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: PREFERRED_URL_SCHEME
+        value: https
+      - key: MAIL_BACKEND
+        value: resend
+      - key: STORAGE_BACKEND
+        value: supabase
+      - key: SECRET_KEY
+        generateValue: true
+      - key: APP_BASE_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_AVATAR_BUCKET
+        value: oopsverse-avatars
+      - key: SUPABASE_BACKGROUND_BUCKET
+        value: oopsverse-backgrounds
+      - key: COMPILER_PROVIDER
+        value: piston_compatible
+      - key: COMPILER_API_URL
+        value: https://api.onlinecompiler.io/api/v2/execute
+      - key: COMPILER_API_KEY
+        sync: false
+      - key: COMPILER_JAVA_VERSION
+        value: "17"

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Faculty Management – OOPsVerse Admin{% endblock %}
+{% block content %}
+<h1 class="h3 fw-bold mb-3">Faculty Requests &amp; Account Management</h1>
+
+<div class="ov-card p-4 mb-4">
+  <h2 class="h5 fw-bold mb-3">Pending Faculty Registration Requests</h2>
+  {% if pending_requests %}
+    <div class="table-responsive">
+      <table class="table align-middle small mb-0">
+        <thead><tr><th>Applicant</th><th>Official Email</th><th>Department</th><th>Designation / Emp ID</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for req in pending_requests %}
+            <tr>
+              <td class="fw-semibold">{{ req.full_name }}<div class="text-muted">{{ req.contact_info }}</div></td>
+              <td>{{ req.official_email }}</td>
+              <td>{{ req.department }}</td>
+              <td>{{ req.designation }} {% if req.employee_id %}({{ req.employee_id }}){% endif %}</td>
+              <td><span class="badge text-bg-{{ 'warning' if req.status=='pending_approval' else 'secondary' }}">{{ req.status.replace('_',' ') }}</span></td>
+              <td>
+                <div class="d-flex flex-wrap gap-1">
+                  {% if req.status == 'pending_approval' %}
+                    <form method="post" action="{{ url_for('admin.approve_faculty_request', req_id=req.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                    </form>
+                  {% else %}
+                    <span class="text-muted fst-italic me-2">Awaiting email verify</span>
+                  {% endif %}
+                  <form method="post" action="{{ url_for('admin.reject_faculty_request', req_id=req.id) }}" class="d-flex gap-1">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input name="review_notes" type="text" class="form-control form-control-sm" placeholder="Reason (optional)" style="width:130px;">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Reject</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">No pending requests.</p>
+  {% endif %}
+</div>
+
+<div class="ov-card p-4 mb-4">
+  <h2 class="h5 fw-bold mb-3">Approved Faculty Accounts &amp; Student Cohort Scopes</h2>
+  {% if faculty_accounts %}
+    <div class="table-responsive">
+      <table class="table align-middle small mb-0">
+        <thead><tr><th>Name &amp; Email</th><th>Department</th><th>Status</th><th>Authorized Scopes</th><th>Manage</th></tr></thead>
+        <tbody>
+          {% for f in faculty_accounts %}
+            <tr>
+              <td><div class="fw-semibold">{{ f.full_name }}</div><div class="text-muted">{{ f.user.email }}</div></td>
+              <td>{{ f.department }}<div class="text-muted">{{ f.designation }}</div></td>
+              <td><span class="badge text-bg-{{ 'success' if f.user.status=='active' else 'warning' }}">{{ f.user.status }}</span></td>
+              <td>
+                {% for a in f.assignments %}
+                  <span class="badge text-bg-light border">
+                    {{ a.department or 'Any Dept' }}
+                    {% if a.academic_year %} / {{ a.academic_year }}{% endif %}
+                    {% if a.student %} / {{ a.student.registration_number }}{% endif %}
+                  </span>
+                {% endfor %}
+                <form method="post" action="{{ url_for('admin.add_faculty_assignment', faculty_id=f.id) }}" class="d-flex flex-wrap gap-1 mt-2">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input name="department" type="text" class="form-control form-control-sm" placeholder="Dept" style="width:110px;">
+                  <input name="academic_year" type="text" class="form-control form-control-sm" placeholder="Year" style="width:90px;">
+                  <input name="registration_number" type="text" class="form-control form-control-sm" placeholder="Reg No" style="width:95px;">
+                  <button type="submit" class="btn btn-outline-primary btn-sm">+ Scope</button>
+                </form>
+              </td>
+              <td>
+                {% if f.user.status == 'active' %}
+                  <form method="post" action="{{ url_for('admin.update_faculty_status', faculty_id=f.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="suspend">
+                    <button type="submit" class="btn btn-outline-warning btn-sm">Suspend</button>
+                  </form>
+                {% else %}
+                  <form method="post" action="{{ url_for('admin.update_faculty_status', faculty_id=f.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="activate">
+                    <button type="submit" class="btn btn-outline-success btn-sm">Activate</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">No approved faculty profiles yet.</p>
+  {% endif %}
+</div>
+
+<div class="ov-card p-4">
+  <h2 class="h6 fw-bold mb-3">Recently Reviewed Requests</h2>
+  <ul class="list-group list-group-flush small">
+    {% for r in reviewed_requests %}
+      <li class="list-group-item px-0 d-flex justify-content-between">
+        <span><strong>{{ r.full_name }}</strong> ({{ r.official_email }}) &mdash; {{ r.review_notes or 'No notes' }}</span>
+        <span class="badge text-bg-{{ 'success' if r.status=='approved' else 'danger' }}">{{ r.status }}</span>
+      </li>
+    {% else %}
+      <li class="list-group-item px-0 text-muted">No reviewed requests yet.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

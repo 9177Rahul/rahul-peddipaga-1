@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Student Login – OOPsVerse{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-md-5">
+    <div class="ov-card p-4">
+      <h2 class="h4 fw-bold mb-1">Student Sign In</h2>
+      <p class="text-muted small mb-4">Sign in with your unique Registration Number and password.</p>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="regNoInput">Registration Number</label>
+          <input id="regNoInput" name="registration_number" type="text" class="form-control" value="{{ reg_no or '' }}" placeholder="e.g. 24CS101" required autocomplete="username">
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="passwordInput">Password</label>
+          <input id="passwordInput" name="password" type="password" class="form-control" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary w-100 fw-semibold">Sign In to Student Portal</button>
+      </form>
+      <hr class="my-4">
+      <div class="d-flex justify-content-between small">
+        <a href="{{ url_for('auth.student_register') }}">New student? Register</a>
+        <a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
+      </div>
+      <div class="text-center mt-3 small">
+        <a class="text-muted" href="{{ url_for('auth.staff_login') }}">Faculty or Admin? Sign in here</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

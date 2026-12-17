@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Student &amp; Enrollment Management – OOPsVerse Admin{% endblock %}
+{% block content %}
+<h1 class="h3 fw-bold mb-3">Student Accounts &amp; Authorized Enrollment Roster</h1>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="ov-card p-4 h-100">
+      <h2 class="h5 fw-bold mb-3">Add Authorized Student Enrollment</h2>
+      <p class="text-muted small">Students can only self-register if their Registration Number is active in this authorized roster.</p>
+      <form method="post" action="{{ url_for('admin.add_enrollment') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-2">
+          <div class="col-md-6"><input name="registration_number" class="form-control form-control-sm" placeholder="Reg No (e.g. 24CS109)" required></div>
+          <div class="col-md-6"><input name="student_name" class="form-control form-control-sm" placeholder="Full Name" required></div>
+          <div class="col-12"><input name="email" type="email" class="form-control form-control-sm" placeholder="Email (optional)"></div>
+          <div class="col-md-4"><input name="department" class="form-control form-control-sm" value="Computer Science" required></div>
+          <div class="col-md-4"><input name="academic_year" class="form-control form-control-sm" value="2nd Year" required></div>
+          <div class="col-md-4"><input name="semester" class="form-control form-control-sm" value="Semester 3" required></div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm mt-3 w-100">Add to Authorized Roster</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="ov-card p-4 h-100">
+      <h2 class="h5 fw-bold mb-3">Authorized Enrollment Roster ({{ enrollments|length }})</h2>
+      <div class="table-responsive" style="max-height:260px; overflow-y:auto;">
+        <table class="table table-sm align-middle small mb-0">
+          <thead><tr><th>Reg No</th><th>Name</th><th>Dept / Year</th><th>Active</th><th></th></tr></thead>
+          <tbody>
+            {% for e in enrollments %}
+              <tr>
+                <td class="fw-bold">{{ e.registration_number }}</td>
+                <td>{{ e.student_name }}</td>
+                <td>{{ e.department }} &middot; {{ e.academic_year }}</td>
+                <td><span class="badge text-bg-{{ 'success' if e.is_active else 'secondary' }}">{{ 'Yes' if e.is_active else 'No' }}</span></td>
+                <td>
+                  <form method="post" action="{{ url_for('admin.toggle_enrollment', enrollment_id=e.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm py-0">{{ 'Disable' if e.is_active else 'Enable' }}</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ov-card p-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="h5 fw-bold mb-0">Registered Student Accounts ({{ students|length }})</h2>
+    <form method="get" class="d-flex flex-wrap gap-2">
+      <input name="search" type="text" class="form-control form-control-sm" value="{{ filters.search }}" placeholder="Search reg no / name">
+      <select name="department" class="form-select form-select-sm" style="width:auto;">
+        <option value="">All Depts</option>
+        {% for d in departments %}<option value="{{ d }}" {% if filters.department==d %}selected{% endif %}>{{ d }}</option>{% endfor %}
+      </select>
+      <select name="academic_year" class="form-select form-select-sm" style="width:auto;">
+        <option value="">All Years</option>
+        {% for y in years %}<option value="{{ y }}" {% if filters.academic_year==y %}selected{% endif %}>{{ y }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle small mb-0">
+      <thead><tr><th>Reg No</th><th>Name</th><th>Email</th><th>Dept / Year / Sem</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for s in students %}
+          <tr>
+            <td class="fw-bold">{{ s.registration_number }}</td>
+            <td>{{ s.full_name }}</td>
+            <td>{{ s.user.email }}</td>
+            <td>{{ s.department }} &middot; {{ s.academic_year }} &middot; {{ s.semester }}</td>
+            <td><span class="badge text-bg-{{ 'success' if s.user.status=='active' else 'warning' }}">{{ s.user.status }}</span></td>
+            <td>
+              {% if s.user.status == 'active' %}
+                <form method="post" action="{{ url_for('admin.update_student_status', student_id=s.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="suspend">
+                  <button type="submit" class="btn btn-outline-warning btn-sm py-0">Deactivate</button>
+                </form>
+              {% else %}
+                <form method="post" action="{{ url_for('admin.update_student_status', student_id=s.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="action" value="activate">
+                  <button type="submit" class="btn btn-outline-success btn-sm py-0">Activate</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="text-muted text-center py-3">No registered students match filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

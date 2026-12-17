@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Student Registration – OOPsVerse{% endblock %}
+{% block content %}
+<div class="row justify-content-center py-3">
+  <div class="col-md-7 col-lg-6">
+    <div class="ov-card p-4">
+      <h2 class="h4 fw-bold mb-1">Student Registration</h2>
+      <p class="text-muted small mb-4">Your registration number is validated against the authorized enrollment roster. After submitting, verify your email to set your password.</p>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Registration Number</label>
+            <input name="registration_number" type="text" class="form-control" value="{{ form_data.get('registration_number', '') }}" placeholder="e.g. 24CS101" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Full Name</label>
+            <input name="full_name" type="text" class="form-control" value="{{ form_data.get('full_name', '') }}" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold">Gmail / Email Address</label>
+            <input name="email" type="email" class="form-control" value="{{ form_data.get('email', '') }}" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Department</label>
+            <input name="department" type="text" class="form-control" value="{{ form_data.get('department', 'Computer Science') }}" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Academic Year</label>
+            <select name="academic_year" class="form-select" required>
+              {% for yr in ['1st Year', '2nd Year', '3rd Year', '4th Year'] %}
+                <option value="{{ yr }}" {% if form_data.get('academic_year') == yr %}selected{% endif %}>{{ yr }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Semester</label>
+            <select name="semester" class="form-select" required>
+              {% for sem in ['Semester 1', 'Semester 2', 'Semester 3', 'Semester 4', 'Semester 5', 'Semester 6', 'Semester 7', 'Semester 8'] %}
+                <option value="{{ sem }}" {% if form_data.get('semester') == sem %}selected{% endif %}>{{ sem }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 mt-4 fw-semibold">Submit Registration &amp; Send Verification Email</button>
+      </form>
+      <div class="text-center mt-3 small">
+        Already registered? <a href="{{ url_for('auth.student_login') }}">Sign in</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

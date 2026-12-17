@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Quiz Results – OOPsVerse{% endblock %}
+{% block content %}
+<div class="ov-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <span class="badge text-bg-primary mb-1">Assessment Evaluation</span>
+      <h1 class="h4 fw-bold mb-1">{{ attempt.title }}</h1>
+      <div class="text-muted small">Submitted {{ attempt.submitted_at.strftime('%Y-%m-%d %H:%M UTC') }}</div>
+    </div>
+    <div class="text-end">
+      <div class="display-6 fw-bold text-{{ 'success' if attempt.percentage >= 60 else 'warning' }}">{{ attempt.percentage }}%</div>
+      <div class="small text-muted">{{ attempt.score_obtained|round(1) }} / {{ attempt.max_score|round(1) }} marks ({{ attempt.correct_count }} correct, {{ attempt.incorrect_count }} incorrect)</div>
+    </div>
+  </div>
+</div>
+
+{% for ans in attempt.answers %}
+  {% set q = ans.question %}
+  <div class="ov-card p-4 mb-3 border-start border-4 border-{{ 'success' if ans.is_correct else 'danger' }}">
+    <div class="d-flex justify-content-between mb-2">
+      <span class="fw-bold">Question {{ loop.index }}</span>
+      <span class="badge text-bg-{{ 'success' if ans.is_correct else 'danger' }}">
+        {{ 'Correct (+' ~ ans.marks_awarded|int ~ ')' if ans.is_correct else 'Incorrect (0)' }}
+      </span>
+    </div>
+    <p class="fw-semibold mb-2">{{ q.prompt }}</p>
+    {% if q.code_snippet %}
+      <pre class="ov-code-block mb-2">{{ q.code_snippet }}</pre>
+    {% endif %}
+    <div class="small mb-2">
+      <strong>Your Answer:</strong>
+      {% if ans.selected_option %}
+        {{ ans.selected_option.option_text }}
+      {% elif ans.submitted_text %}
+        <code>{{ ans.submitted_text }}</code>
+      {% else %}
+        <em class="text-muted">No answer provided</em>
+      {% endif %}
+    </div>
+    <div class="small mb-2 text-success">
+      <strong>Expected Answer:</strong>
+      {% if q.options %}
+        {% for opt in q.options if opt.is_correct %}{{ opt.option_text }}{% endfor %}
+      {% else %}
+        <code>{{ q.expected_output }}</code>
+      {% endif %}
+    </div>
+    <div class="p-2 rounded-2 bg-light small">
+      <strong>Explanation:</strong> {{ q.explanation }}
+    </div>
+  </div>
+{% endfor %}
+
+<div class="d-flex gap-2">
+  {% if attempt.topic %}
+    <a href="{{ url_for('quizzes.take_topic_quiz', slug=attempt.topic.slug) }}" class="btn btn-primary">Retake Quiz</a>
+    <a href="{{ url_for('learning.topic_detail', slug=attempt.topic.slug) }}" class="btn btn-outline-secondary">Review Lesson</a>
+  {% endif %}
+  <a href="{{ url_for('quizzes.quiz_hub') }}" class="btn btn-outline-dark">Quiz Hub</a>
+</div>
+{% endblock %}

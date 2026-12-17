@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Main Admin Dashboard – OOPsVerse{% endblock %}
+{% block content %}
+<div class="ov-card p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Main Administrator Control Center</h1>
+    <p class="text-muted small mb-0">Manage faculty approvals, student enrollments, account statuses, and security audit logs.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('admin.manage_faculty') }}" class="btn btn-primary btn-sm">Faculty Management</a>
+    <a href="{{ url_for('admin.manage_students') }}" class="btn btn-outline-primary btn-sm">Students &amp; Roster</a>
+    <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-outline-dark btn-sm">Audit Logs</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="ov-kpi-card"><div class="text-muted small">Registered Students</div><div class="ov-kpi-value">{{ stats.total_students }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="ov-kpi-card"><div class="text-muted small">Approved Faculty</div><div class="ov-kpi-value">{{ stats.total_faculty }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="ov-kpi-card"><div class="text-muted small">Pending Faculty Approvals</div><div class="ov-kpi-value text-warning">{{ stats.awaiting_approval_requests }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="ov-kpi-card"><div class="text-muted small">Active Accounts</div><div class="ov-kpi-value text-success">{{ stats.active_accounts }}</div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="ov-kpi-card"><div class="text-muted small">Authorized Roster Entries</div><div class="ov-kpi-value">{{ stats.total_enrollments }}</div></div></div>
+  <div class="col-md-4"><div class="ov-kpi-card"><div class="text-muted small">Topic Completions</div><div class="ov-kpi-value">{{ stats.total_completions }}</div></div></div>
+  <div class="col-md-4"><div class="ov-kpi-card"><div class="text-muted small">Platform Quiz Avg ({{ stats.total_quiz_attempts }} attempts)</div><div class="ov-kpi-value">{{ stats.avg_platform_score }}%</div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="ov-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Pending Faculty Requests</h2>
+        <a href="{{ url_for('admin.manage_faculty') }}" class="small">Review All</a>
+      </div>
+      {% if pending_requests %}
+        <div class="list-group list-group-flush small">
+          {% for req in pending_requests %}
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+              <div>
+                <div class="fw-semibold">{{ req.full_name }} ({{ req.department }})</div>
+                <div class="text-muted">{{ req.official_email }} &middot; {{ req.designation }}</div>
+              </div>
+              <span class="badge text-bg-{{ 'warning' if req.status=='pending_approval' else 'secondary' }}">{{ req.status.replace('_',' ') }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No pending faculty requests.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ov-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0">Recent Security &amp; Admin Audit Logs</h2>
+        <a href="{{ url_for('admin.audit_logs') }}" class="small">Full Log</a>
+      </div>
+      <div class="list-group list-group-flush small">
+        {% for log in recent_logs %}
+          <div class="list-group-item px-0 d-flex justify-content-between">
+            <span><code>{{ log.action }}</code> <span class="text-muted">{{ log.target_type or '' }} {{ log.target_id or '' }}</span></span>
+            <span class="text-muted">{{ log.created_at.strftime('%b %d %H:%M') }}</span>
+          </div>
+        {% else %}
+          <p class="text-muted mb-0">No audit events recorded yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
